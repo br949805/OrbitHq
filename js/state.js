@@ -8,7 +8,7 @@ function setStorageKey(key) { _SK = key; }
 
 let S = {
   tasks: [], archived: [], notes: [], folders: [], tags: [],
-  contacts: [], followups: [], fuArchived: [], fuPanelMode: 'normal',
+  contacts: [], projects: [], followups: [], fuArchived: [], fuPanelMode: 'normal',
   collapsed: {}, noteFilter: 'all', activeNoteId: null,
   navHistory: [], blOpen: false, dismissedCtx: [],
   settings: { archiveDelay:7, wordThreshold:50, reviewDay:1, theme:'clean-dark', templates:{} },
@@ -28,6 +28,7 @@ function normalizeState() {
   if (!S.session)        S.session      = { lastWeekly:null, agedSnoozedUntil:null, clearedToday:0, clearedDate:null };
   if (!S.dismissedCtx)   S.dismissedCtx = [];
   if (!S.contacts)       S.contacts     = [];
+  if (!S.projects)       S.projects     = [];
   if (!S.followups)      S.followups    = [];
   if (!S.fuArchived)     S.fuArchived   = [];
   if (!S.fuPanelMode)    S.fuPanelMode  = 'normal';
@@ -75,9 +76,17 @@ async function loadAsync() {
 
 function applyVersionMigrations(data) {
   const v = data.version || 0;
-  // v1 is current — nothing to migrate yet.
-  // Future: if (v < 2) { /* migrate v1→v2 fields */ }
-  void v;
+  // v1 → v2: rename meeting metadata.project (string) to metadata.projectId (foreign key)
+  if (v < 2 && Array.isArray(data.notes)) {
+    data.notes.forEach(n => {
+      if (n.type === 'meeting' && n.metadata && typeof n.metadata.project === 'string') {
+        // Old field was a free-text project name, not an ID — cannot map to a project object,
+        // so preserve the value as a legacy string and leave projectId null.
+        if (!('projectId' in n.metadata)) n.metadata.projectId = null;
+        delete n.metadata.project;
+      }
+    });
+  }
   return data;
 }
 

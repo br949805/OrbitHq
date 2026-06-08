@@ -85,6 +85,7 @@ async function _continueBoot() {
   renderNotebookSwitcher();
   _applyFuMode();
   _updateContactBadge();
+  _updateProjectBadge();
   runAutoArchive();
   renderTasks();
   renderFollowUps();

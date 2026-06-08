@@ -325,6 +325,147 @@ function clearAllData() {
   save(); location.reload();
 }
 
+// ── AI Settings Modal ────────────────────────────────────────
+
+const AI_PROVIDER_HINTS = {
+  ollama: 'e.g. llama3.2, qwen2.5:7b, mistral',
+  claude: 'e.g. claude-haiku-4-5-20251001, claude-sonnet-4-6',
+  openai: 'e.g. gpt-4o-mini, gpt-4o',
+  custom: 'Model name as required by your endpoint',
+};
+
+function openAiSettings() {
+  const cfg      = aiLoadConfig();
+  const provider = cfg.active || 'ollama';
+  document.getElementById('ai-set-provider').value = provider;
+  document.getElementById('ai-set-test-result').textContent = '';
+  _aiSettingsLoadProvider(provider, cfg);
+  document.getElementById('ai-settings-modal').classList.add('open');
+}
+
+// Load a provider's saved values into the form fields
+function _aiSettingsLoadProvider(provider, cfg) {
+  cfg = cfg || aiLoadConfig();
+  const pcfg = cfg.providers?.[provider] || {};
+
+  document.getElementById('ai-set-url').value   = pcfg.baseUrl || '';
+  document.getElementById('ai-set-model').value = pcfg.model   || '';
+  const keyInp = document.getElementById('ai-set-key');
+  keyInp.value = pcfg.apiKey ? '••••••••' : '';
+  keyInp.type  = 'password';
+
+  _aiSettingsUpdateUI(provider, pcfg);
+}
+
+function _aiSettingsUpdateUI(provider, pcfg) {
+  pcfg = pcfg || (aiLoadConfig().providers?.[provider] || {});
+  const keyRow  = document.getElementById('ai-set-key-row');
+  const urlRow  = document.getElementById('ai-set-url-row');
+  const hint    = document.getElementById('ai-set-model-hint');
+  const modelEl = document.getElementById('ai-set-model');
+
+  keyRow.style.display = provider === 'ollama' ? 'none' : '';
+  urlRow.style.display = (provider === 'custom' || provider === 'ollama') ? '' : 'none';
+  hint.textContent     = AI_PROVIDER_HINTS[provider] || '';
+  if (!modelEl.value)  modelEl.placeholder = _defaultModel(provider);
+
+  // Populate model datalist with this provider's history
+  const dl = document.getElementById('ai-model-list');
+  dl.innerHTML = '';
+  const history = pcfg.modelHistory || [];
+  history.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m;
+    dl.appendChild(opt);
+  });
+}
+
+function aiSettingsProviderChange() {
+  const provider = document.getElementById('ai-set-provider').value;
+  document.getElementById('ai-set-test-result').textContent = '';
+  _aiSettingsLoadProvider(provider);
+}
+
+function aiSettingsToggleKey() {
+  const inp = document.getElementById('ai-set-key');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function aiSettingsClearKey() {
+  const provider = document.getElementById('ai-set-provider').value;
+  document.getElementById('ai-set-key').value = '';
+  const cfg = aiLoadConfig();
+  if (cfg.providers?.[provider]) delete cfg.providers[provider].apiKey;
+  aiSaveConfig(cfg);
+  if (typeof aiUpdateFabVisibility === 'function') aiUpdateFabVisibility();
+  toast('API key forgotten');
+}
+
+function aiSettingsSave() {
+  const provider = document.getElementById('ai-set-provider').value;
+  const model    = document.getElementById('ai-set-model').value.trim();
+  const url      = document.getElementById('ai-set-url').value.trim();
+  const keyVal   = document.getElementById('ai-set-key').value;
+
+  const cfg = aiLoadConfig();
+  cfg.active = provider;
+  if (!cfg.providers[provider]) cfg.providers[provider] = {};
+  const pcfg = cfg.providers[provider];
+
+  if (model) pcfg.model = model; else delete pcfg.model;
+  if (url)   pcfg.baseUrl = url; else delete pcfg.baseUrl;
+  if (keyVal && keyVal !== '••••••••') pcfg._rawKey = keyVal;  // aiSaveConfig will obfuscate
+
+  // Record model in history for this provider's datalist
+  if (model) {
+    const hist   = pcfg.modelHistory || [];
+    pcfg.modelHistory = [model, ...hist.filter(m => m !== model)].slice(0, 10);
+  }
+
+  aiSaveConfig(cfg);
+  if (typeof aiUpdateFabVisibility === 'function') aiUpdateFabVisibility();
+  closeModal('ai-settings-modal');
+  toast('AI settings saved');
+}
+
+async function aiSettingsTest() {
+  const btn    = document.getElementById('ai-set-test-btn');
+  const result = document.getElementById('ai-set-test-result');
+  btn.disabled = true;
+  result.textContent = 'Testing…';
+  result.style.color = 'var(--text3)';
+
+  const provider = document.getElementById('ai-set-provider').value;
+  const model    = document.getElementById('ai-set-model').value.trim();
+  const url      = document.getElementById('ai-set-url').value.trim();
+  const keyVal   = document.getElementById('ai-set-key').value;
+
+  // Build a temporary config for the test without saving permanently
+  const prevCfg = aiLoadConfig();
+  const testCfg = JSON.parse(JSON.stringify(prevCfg));  // deep clone
+  testCfg.active = provider;
+  if (!testCfg.providers[provider]) testCfg.providers[provider] = {};
+  const tpcfg = testCfg.providers[provider];
+  if (model)                              tpcfg.model   = model;
+  if (url)                                tpcfg.baseUrl = url;
+  if (keyVal && keyVal !== '••••••••')    tpcfg._rawKey = keyVal;
+  aiSaveConfig(testCfg);
+
+  const { ok, error } = await aiTestConnection();
+
+  // Restore
+  aiSaveConfig(prevCfg);
+
+  btn.disabled = false;
+  if (ok) {
+    result.textContent = '✓ Connected';
+    result.style.color = 'var(--green, #4caf50)';
+  } else {
+    result.textContent = '✗ ' + (error || 'Failed');
+    result.style.color = 'var(--red)';
+  }
+}
+
 // ── Welcome overlay (first launch) ───────────────────────────
 
 function showWelcomeOverlay() {

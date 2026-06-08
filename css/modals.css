@@ -36,8 +36,39 @@
 .to-desc{font-size:11px;color:var(--text3);margin-top:1px}
 
 /* graph modal */
-.graph-mb{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;width:92vw;max-width:1000px;height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:hidden;animation:modal-in .15s ease}
-#graph-canvas{flex:1;width:100%;display:block;background:var(--bg);cursor:default}
+.graph-mb{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;width:92vw;max-width:1100px;height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:hidden;animation:modal-in .15s ease}
+.graph-body{flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0}
+#graph-canvas{flex:1;min-width:0;display:block;background:var(--bg);cursor:default}
+.graph-filter-bar{display:none;align-items:center;gap:6px;padding:7px 14px;border-top:1px solid var(--border);flex-wrap:wrap;background:var(--bg2)}
+.graph-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;border:1px solid var(--chip-color,var(--border));background:color-mix(in srgb,var(--chip-color,#888) 12%,transparent);color:var(--text2);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all var(--t);white-space:nowrap}
+.graph-chip:hover{background:color-mix(in srgb,var(--chip-color,#888) 22%,transparent);color:var(--text)}
+.graph-chip--off{border-color:var(--border);background:transparent;color:var(--text3);opacity:.5}
+/* Peek panel */
+#graph-peek{width:0;overflow:hidden;border-left:0 solid var(--border);background:var(--bg);display:flex;flex-direction:column;transition:width .2s ease,border-left-width .2s ease;flex-shrink:0}
+#graph-peek.open{width:230px;border-left-width:1px}
+.gp-hdr{display:flex;align-items:center;gap:7px;padding:12px 12px 6px;flex-shrink:0}
+.gp-icon{font-size:15px;flex-shrink:0}
+.gp-title{flex:1;font-family:var(--sans);font-size:13px;font-weight:700;color:var(--text);word-break:break-word;line-height:1.3}
+.gp-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:2px;flex-shrink:0;transition:color var(--t)}
+.gp-close:hover{color:var(--text)}
+.gp-type{padding:0 12px 10px;font-size:11px;font-family:var(--mono);border-bottom:1px solid var(--border);flex-shrink:0}
+.gp-focus-row{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.gp-btn{flex:1;background:none;border:1px solid var(--border);border-radius:var(--r);color:var(--text2);font-family:var(--mono);font-size:11px;padding:5px 8px;cursor:pointer;transition:all var(--t);text-align:center;white-space:nowrap}
+.gp-btn:hover{border-color:var(--border2);color:var(--text)}
+.gp-btn-open{color:var(--accent);border-color:var(--accent-dim)}
+.gp-btn-open:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.gp-conn-list{flex:1;overflow-y:auto;padding:8px 0}
+.gp-conn{display:flex;align-items:center;gap:7px;padding:6px 12px;cursor:pointer;transition:background var(--t);font-size:12px;font-family:var(--mono)}
+.gp-conn:hover{background:var(--bg3)}
+.gp-conn-title{color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-conn-more{padding:6px 12px;font-size:11px;color:var(--text3);font-family:var(--mono)}
+.gp-empty{padding:16px 12px;font-size:12px;color:var(--text3);font-family:var(--mono)}
+/* Mobile graph */
+@media(max-width:768px){
+  .graph-mb{width:100vw;max-width:100vw;height:92vh;border-radius:12px 12px 0 0}
+  #graph-peek.open{position:absolute;right:0;top:0;bottom:40px;width:220px!important;z-index:10;box-shadow:-4px 0 20px rgba(0,0,0,.6)}
+  .graph-body{position:relative}
+}
 
 /* settings panel (lives inside hamburger dropdown) */
 #settings-panel{padding:18px 20px}

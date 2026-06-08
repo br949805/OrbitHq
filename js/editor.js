@@ -33,11 +33,11 @@ function defaultMeta(type) {
     const now = new Date();
     const hh  = String(now.getHours()).padStart(2, '0');
     const mm  = String(Math.round(now.getMinutes() / 15) * 15 % 60).padStart(2, '0');
-    return { dateTime: todayISO() + 'T' + hh + ':' + mm, attendeeIds:[], decisions:'', project:'' };
+    return { dateTime: todayISO() + 'T' + hh + ':' + mm, attendeeIds:[], decisions:'', projectId: null };
   }
-  if (type === 'snippet') return { dateCaptured:todayISO(), language:'', sourceUrl:'', context:'' };
-  if (type === 'idea')    return { dateCaptured:todayISO(), status:'Raw', category:'' };
-  if (type === 'plan')    return { status:'Draft', targetDate:'' };
+  if (type === 'snippet') return { dateCaptured:todayISO(), language:'', sourceUrl:'', context:'', projectId:null };
+  if (type === 'idea')    return { dateCaptured:todayISO(), status:'Raw', category:'', projectId:null };
+  if (type === 'plan')    return { status:'Draft', targetDate:'', projectId:null };
   return {};
 }
 
@@ -96,6 +96,7 @@ function openNote(id, pushHistory = true) {
   renderNoteTags(note);
   updateCtxPrompt(note);
   renderBacklinks(note);
+  renderLinkSuggestions(note);
   document.querySelectorAll('#ed-content .wiki-link').forEach(a => {
     a.onclick = (e) => { e.preventDefault(); const tid = a.dataset.noteId; if (tid) openNote(tid); };
   });
@@ -125,9 +126,13 @@ function dismissCtxPrompt() {
 // ── Metadata ─────────────────────────────────────────────────
 
 function renderMetadata(note) {
-  const block = document.getElementById('meta-block');
-  if (note.type === 'scratchpad' || note.type === 'note') { block.classList.remove('vis'); block.innerHTML = ''; return; }
-  block.classList.add('vis');
+  const toggleBtn = document.getElementById('meta-toggle-btn');
+  const drawer = document.getElementById('meta-drawer');
+  const inner = document.getElementById('meta-drawer-inner');
+  const hasTypedMeta = note.type !== 'scratchpad' && note.type !== 'note';
+  if (toggleBtn) toggleBtn.style.display = hasTypedMeta ? '' : 'none';
+  if (!hasTypedMeta) { if (drawer) drawer.classList.remove('open'); if (inner) inner.innerHTML = ''; return; }
+
   const m = note.metadata || {};
   const grid = document.createElement('div'); grid.className = 'mg';
   const mf = (label, type, val, onChange, ph = '') => {
@@ -145,23 +150,35 @@ function renderMetadata(note) {
   };
   const smf = (field, v) => { const n = getNote(note.id); if (n) { n.metadata[field] = v; n.updatedAt = nowMs(); scheduleAutosave(); } };
   if (note.type === 'meeting') {
-    grid.appendChild(mf('Meeting / Project', 'text', m.project || '', v => smf('project', v)));
     grid.appendChild(mf('Date', 'date', m.dateTime ? m.dateTime.slice(0, 10) : '', v => smf('dateTime', v)));
+    grid.appendChild(buildProjectField(note));
     grid.appendChild(buildAttendeeField(note));
   } else if (note.type === 'snippet') {
     grid.appendChild(mf('Language / Tech', 'text', m.language || '', v => smf('language', v), 'Python, SQL…'));
     grid.appendChild(mf('Source URL', 'url', m.sourceUrl || '', v => smf('sourceUrl', v), 'https://…'));
     grid.appendChild(mf('Context', 'text', m.context || '', v => smf('context', v), 'What is this for?'));
     grid.appendChild(mf('Date Captured', 'date', m.dateCaptured || '', v => smf('dateCaptured', v)));
+    grid.appendChild(buildProjectField(note));
   } else if (note.type === 'idea') {
     grid.appendChild(ms('Status', ['Raw','Developing','Mature'], m.status || 'Raw', v => smf('status', v)));
     grid.appendChild(mf('Category / Theme', 'text', m.category || '', v => smf('category', v)));
     grid.appendChild(mf('Date Captured', 'date', m.dateCaptured || '', v => smf('dateCaptured', v)));
+    grid.appendChild(buildProjectField(note));
   } else if (note.type === 'plan') {
     grid.appendChild(ms('Status', ['Draft','In Progress','Complete'], m.status || 'Draft', v => smf('status', v)));
     grid.appendChild(mf('Target Date', 'date', m.targetDate || '', v => smf('targetDate', v)));
+    grid.appendChild(buildProjectField(note));
   }
-  block.innerHTML = ''; block.appendChild(grid);
+  if (inner) { inner.innerHTML = ''; inner.appendChild(grid); }
+}
+
+function toggleMetaDrawer() {
+  const drawer = document.getElementById('meta-drawer');
+  const btn = document.getElementById('meta-toggle-btn');
+  if (!drawer) return;
+  const open = drawer.classList.toggle('open');
+  if (btn) btn.classList.toggle('active', open);
+  if (btn) btn.textContent = open ? '⊟ Details' : '⊞ Details';
 }
 
 
@@ -188,6 +205,7 @@ function scheduleAutosave() {
     n.updatedAt = nowMs();
     save(); showSaved(); renderNotesList(); renderTasks(); updateNoteBadges(); updateInboxBadge();
     updateCtxPrompt(n);
+    renderBacklinks(n); renderLinkSuggestions(n);
   }, 2000);
 }
 
@@ -240,10 +258,43 @@ function handleWikiInput() {
   } else { closeWikiAC(); }
 }
 
+function scoreWikiMatch(n, activeNote, alreadyLinkedIds) {
+  let score = 0;
+  // Recency: notes updated in last 7 days get a boost
+  const daysSince = (nowMs() - (n.updatedAt || 0)) / 86400000;
+  if (daysSince < 1)  score += 4;
+  else if (daysSince < 7)  score += 2;
+  else if (daysSince < 30) score += 1;
+  // Shared tags
+  const activeTags = new Set(activeNote?.tags || []);
+  (n.tags || []).forEach(t => { if (activeTags.has(t)) score += 3; });
+  // Type affinity: meeting notes float contacts/meetings; ideas float other ideas
+  if (activeNote) {
+    if (activeNote.type === 'meeting' && (n.type === 'meeting' || n.type === 'contact')) score += 2;
+    if (activeNote.type === 'idea'    && n.type === 'idea')   score += 2;
+    if (activeNote.type === 'plan'    && n.type === 'plan')   score += 2;
+    if (activeNote.type === n.type)   score += 1;
+  }
+  // Same folder
+  if (activeNote?.folderId && n.folderId === activeNote.folderId) score += 2;
+  // Already linked: deprioritize
+  if (alreadyLinkedIds.has(n.id)) score -= 5;
+  return score;
+}
+
 function showWikiAC(query, range) {
   const ac = document.getElementById('wiki-ac');
   const q  = query.toLowerCase();
-  const matches = S.notes.filter(n => n.id !== S.activeNoteId && (n.title || 'Untitled').toLowerCase().includes(q)).slice(0, 8);
+  const activeNote = getNote(S.activeNoteId);
+  const alreadyLinkedIds = new Set(
+    [...(activeNote?.content || '').matchAll(/data-note-id="([^"]+)"/g)].map(m => m[1])
+  );
+  const matches = S.notes
+    .filter(n => n.id !== S.activeNoteId && (n.title || 'Untitled').toLowerCase().includes(q))
+    .map(n => ({ n, score: scoreWikiMatch(n, activeNote, alreadyLinkedIds) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map(x => x.n);
   if (!matches.length) { closeWikiAC(); return; }
   ac.innerHTML = '';
   matches.forEach((n, i) => {
@@ -337,6 +388,65 @@ function selectContactLink(contact) {
 }
 
 function closeContactAC() { document.getElementById('contact-ac').classList.remove('open'); }
+
+// ── Project ##-Linking ───────────────────────────────────────
+
+function handleProjectInput() {
+  const sel = window.getSelection(); if (!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const text  = (range.startContainer.textContent || '').slice(0, range.startOffset);
+  const hi    = text.lastIndexOf('##');
+  if (hi !== -1) {
+    const query = text.slice(hi + 2);
+    if (!query.includes(' ') && query.length < 12) { showProjectAC(query, range); return; }
+  }
+  closeProjectAC();
+}
+
+function showProjectAC(query, range) {
+  const ac = document.getElementById('project-ac');
+  const q  = query.toLowerCase();
+  const matches = (S.projects || []).filter(p =>
+    p.status !== 'Archived' &&
+    (p.name || '').toLowerCase().includes(q)
+  ).slice(0, 8);
+  if (!matches.length) { closeProjectAC(); return; }
+  ac.innerHTML = '';
+  matches.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'pac-item' + (i === 0 ? ' foc' : '');
+    div.innerHTML = `<span class="pac-dot" style="background:${p.color || '#4a9eff'}"></span><span class="pac-name">${esc(p.name || 'Unnamed')}</span><span class="pac-status">${esc(p.status)}</span>`;
+    div.onmousedown = e => e.preventDefault();
+    div.onclick = () => selectProjectLink(p);
+    ac.appendChild(div);
+  });
+  const rect = range.getBoundingClientRect();
+  ac.style.top = (rect.bottom + 4) + 'px'; ac.style.left = rect.left + 'px';
+  ac.classList.add('open');
+}
+
+function selectProjectLink(project) {
+  closeProjectAC();
+  const sel = window.getSelection(); if (!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const node  = range.startContainer;
+  const off   = range.startOffset;
+  const text  = node.textContent || '';
+  const hi    = text.slice(0, off).lastIndexOf('##');
+  if (hi === -1) return;
+  const nr = document.createRange(); nr.setStart(node, hi); nr.setEnd(node, off); nr.deleteContents();
+  const a = document.createElement('a');
+  a.className = 'project-link'; a.dataset.projectId = project.id;
+  a.style.setProperty('--proj-link-color', project.color || '#4a9eff');
+  a.textContent = project.name || 'Unnamed';
+  a.onclick = e => { e.preventDefault(); showProjects(); };
+  nr.insertNode(a);
+  const ar = document.createRange(); ar.setStartAfter(a); ar.collapse(true);
+  sel.removeAllRanges(); sel.addRange(ar);
+  scheduleAutosave();
+}
+
+function closeProjectAC() { document.getElementById('project-ac').classList.remove('open'); }
 
 // ── Slash Commands ───────────────────────────────────────────
 
@@ -541,6 +651,97 @@ function toggleBacklinks() {
   document.getElementById('bl-tog').classList.toggle('open', S.blOpen);
 }
 
+// ── Link Suggestions ─────────────────────────────────────────
+
+function renderLinkSuggestions(note) {
+  const sec = document.getElementById('link-suggestions');
+  if (!sec) return;
+
+  const plain = (note.content || '').replace(/<[^>]*>/g, ' ');
+  const plainLower = plain.toLowerCase();
+
+  // IDs already explicitly linked in this note
+  const linkedIds = new Set(
+    [...(note.content || '').matchAll(/data-note-id="([^"]+)"/g)].map(m => m[1])
+  );
+
+  // Find other notes whose title appears verbatim in the plain text but aren't linked
+  const MIN_TITLE_LEN = 3;
+  const suggestions = S.notes.filter(n => {
+    if (n.id === note.id) return false;
+    if (linkedIds.has(n.id)) return false;
+    const title = (n.title || '').trim();
+    if (title.length < MIN_TITLE_LEN) return false;
+    return plainLower.includes(title.toLowerCase());
+  })
+  .map(n => ({ n, score: scoreWikiMatch(n, note, linkedIds) }))
+  .sort((a, b) => b.score - a.score)
+  .map(x => x.n)
+  .slice(0, 6);
+
+  if (!suggestions.length) { sec.style.display = 'none'; return; }
+
+  sec.style.display = 'block';
+  const body = document.getElementById('ls-body');
+  if (!body) return;
+  body.innerHTML = '';
+  suggestions.forEach(n => {
+    const td = NT[n.type] || { icon:'○', cls:'type-note' };
+    const row = document.createElement('div'); row.className = 'ls-row';
+    const badge = document.createElement('span'); badge.className = `ntbadge ${td.cls}`; badge.textContent = td.icon;
+    const title = document.createElement('span'); title.className = 'ls-title'; title.textContent = n.title || 'Untitled';
+    const btn = document.createElement('button'); btn.className = 'btn-gh ls-add'; btn.textContent = '+ Link';
+    btn.onclick = () => applyLinkSuggestion(note.id, n);
+    row.appendChild(badge); row.appendChild(title); row.appendChild(btn);
+    body.appendChild(row);
+  });
+}
+
+function applyLinkSuggestion(noteId, targetNote) {
+  const note = getNote(noteId); if (!note) return;
+  const title = (targetNote.title || '').trim();
+  if (!title) return;
+
+  // Replace the first unlinked occurrence of the title in the editor DOM
+  const edEl = document.getElementById('ed-content');
+  const titleLower = title.toLowerCase();
+
+  function replaceInTextNode(textNode) {
+    const text = textNode.textContent;
+    const idx = text.toLowerCase().indexOf(titleLower);
+    if (idx === -1) return false;
+    // Make sure this text node isn't already inside a wiki-link anchor
+    let parent = textNode.parentNode;
+    while (parent && parent !== edEl) {
+      if (parent.classList && parent.classList.contains('wiki-link')) return false;
+      parent = parent.parentNode;
+    }
+    const before = document.createTextNode(text.slice(0, idx));
+    const after  = document.createTextNode(text.slice(idx + title.length));
+    const a = document.createElement('a');
+    a.className = 'wiki-link'; a.dataset.noteId = targetNote.id;
+    a.textContent = '[[' + title + ']]';
+    a.onclick = (e) => { e.preventDefault(); openNote(targetNote.id); };
+    const frag = document.createDocumentFragment();
+    frag.appendChild(before); frag.appendChild(a); frag.appendChild(after);
+    textNode.parentNode.replaceChild(frag, textNode);
+    return true;
+  }
+
+  // Walk all text nodes in the editor until we replace one
+  const walker = document.createTreeWalker(edEl, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (replaceInTextNode(node)) break;
+  }
+
+  // Sync DOM to note object so the panel refresh reads current links
+  note.content = document.getElementById('ed-content').innerHTML;
+  scheduleAutosave();
+  renderBacklinks(note);
+  renderLinkSuggestions(note);
+}
+
 // ── Float Toolbar ────────────────────────────────────────────
 
 document.addEventListener('mouseup', () => {
@@ -572,7 +773,7 @@ function createTaskFromSel() {
 const edContent = document.getElementById('ed-content');
 const edTitle   = document.getElementById('ed-title');
 
-edContent.addEventListener('input', () => { handleWikiInput(); handleContactInput(); handleSlashInput(); handleMarkdownInline(); scheduleAutosave(); });
+edContent.addEventListener('input', () => { handleWikiInput(); handleContactInput(); handleProjectInput(); handleSlashInput(); handleMarkdownInline(); scheduleAutosave(); });
 
 // ── Image Paste & Drag-Drop ───────────────────────────────────
 
@@ -900,7 +1101,15 @@ edContent.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const f = sp.querySelector('.sp-item.foc'); if (f) f.click(); return; }
     if (e.key === 'Escape') { closeSlashPicker(); return; }
   }
-  if (e.key === 'Escape') { closeWikiAC(); closeContactAC(); closeSlashPicker(); return; }
+  const pac = document.getElementById('project-ac');
+  if (pac && pac.classList.contains('open')) {
+    const opts = pac.querySelectorAll('.pac-item'); const foc = pac.querySelector('.pac-item.foc'); const idx = [...opts].indexOf(foc);
+    if (e.key === 'ArrowDown') { e.preventDefault(); foc && foc.classList.remove('foc'); const n = opts[(idx + 1) % opts.length]; n && n.classList.add('foc'); return; }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); foc && foc.classList.remove('foc'); const p = opts[(idx - 1 + opts.length) % opts.length]; p && p.classList.add('foc'); return; }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const f = pac.querySelector('.pac-item.foc'); if (f) f.click(); return; }
+    if (e.key === 'Escape') { closeProjectAC(); return; }
+  }
+  if (e.key === 'Escape') { closeWikiAC(); closeContactAC(); closeProjectAC(); closeSlashPicker(); return; }
   if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (handleMarkdownBlockShortcut()) { e.preventDefault(); return; } }
   if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     // Inside a task-item: insert a new paragraph after it instead of cloning the div structure
@@ -945,6 +1154,7 @@ edTitle.addEventListener('keydown', e => {
 document.addEventListener('click', e => {
   if (!document.getElementById('wiki-ac').contains(e.target) && e.target !== edContent) closeWikiAC();
   if (!document.getElementById('contact-ac').contains(e.target) && e.target !== edContent) closeContactAC();
+  if (!document.getElementById('project-ac').contains(e.target) && e.target !== edContent) closeProjectAC();
   if (!document.getElementById('slash-picker').contains(e.target) && e.target !== edContent) closeSlashPicker();
 });
 
