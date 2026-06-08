@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "savedAt": "2026-06-06T12:00:00.000Z",
+  "tasks": [],
+  "archived": [],
+  "folders": [
+    { "id": "folder-product", "name": "Product", "createdAt": 1748649600000 },
+    { "id": "folder-eng",     "name": "Engineering", "createdAt": 1748649600000 },
+    { "id": "folder-personal","name": "Personal", "createdAt": 1748649600000 }
+  ],
+  "tags": [
+    { "id": "tag-ai",       "name": "ai",       "color": "#4a9eff" },
+    { "id": "tag-infra",    "name": "infra",    "color": "#f0a040" },
+    { "id": "tag-q2",       "name": "q2",       "color": "#a855f7" },
+    { "id": "tag-ux",       "name": "ux",       "color": "#2dd4c4" },
+    { "id": "tag-research", "name": "research", "color": "#22c55e" }
+  ],
+  "contacts": [
+    { "id": "contact-maya",  "name": "Maya Okonkwo",  "email": "maya@example.com",  "organization": "Acme Corp", "role": "Head of Design",           "phone": "", "notes": "", "createdAt": 1748649600000, "updatedAt": 1748649600000 },
+    { "id": "contact-james", "name": "James Liu",     "email": "james@example.com", "organization": "Acme Corp", "role": "Staff Engineer",           "phone": "", "notes": "", "createdAt": 1748649600000, "updatedAt": 1748649600000 },
+    { "id": "contact-priya", "name": "Priya Sharma",  "email": "priya@example.com", "organization": "Acme Corp", "role": "Product Manager",          "phone": "", "notes": "", "createdAt": 1748649600000, "updatedAt": 1748649600000 },
+    { "id": "contact-ben",   "name": "Ben Hartley",   "email": "ben@example.com",   "organization": "Acme Corp", "role": "Senior Backend Engineer",  "phone": "", "notes": "", "createdAt": 1748649600000, "updatedAt": 1748649600000 }
+  ],
+  "followups": [],
+  "fuArchived": [],
+  "fuPanelMode": "normal",
+  "collapsed": {},
+  "noteFilter": "all",
+  "activeNoteId": "note-graph-redesign",
+  "navHistory": [],
+  "blOpen": true,
+  "dismissedCtx": [],
+  "settings": {
+    "archiveDelay": 7,
+    "wordThreshold": 50,
+    "reviewDay": 1,
+    "theme": "clean-dark",
+    "templates": {},
+    "headingStyles": {},
+    "fontSize": "default"
+  },
+  "session": {
+    "lastWeekly": null,
+    "agedSnoozedUntil": null,
+    "clearedToday": 0,
+    "clearedDate": null
+  },
+  "notes": [
+
+    {
+      "id": "note-graph-redesign",
+      "type": "idea",
+      "title": "Graph Redesign Concept",
+      "folderId": "folder-product",
+      "tags": ["tag-ai", "tag-ux"],
+      "pinned": true,
+      "createdAt": 1748908800000,
+      "updatedAt": 1749340800000,
+      "metadata": { "dateCaptured": "2026-06-05", "status": "Developing", "category": "Product Vision" },
+      "content": "<h2>The Idea</h2><p>We should redesign the graph view to support zoom, pan, and filtering by note type. The node graph is the primary discovery surface for connected thinking.</p><h2>Why It Matters</h2><p>Right now users can't navigate large notebooks effectively. The AI Roadmap Q2 planning doc highlights this as a top complaint — users lose context once the graph grows past 30 nodes.</p><p>Maya Okonkwo flagged this during the last UX review. James Liu suggested we look at how Obsidian handles canvas layering.</p><h2>Open Questions</h2><p>Should zoom persist between sessions? What's the right max zoom level? Talk to Priya Sharma about priority relative to the search overhaul.</p><h2>Next Steps</h2><p>Prototype with a small dataset. Write a Search Overhaul Spec to capture the full requirements alongside this.</p>"
+    },
+
+    {
+      "id": "note-ai-roadmap",
+      "type": "plan",
+      "title": "AI Roadmap Q2",
+      "folderId": "folder-product",
+      "tags": ["tag-ai", "tag-q2"],
+      "pinned": true,
+      "createdAt": 1748390400000,
+      "updatedAt": 1749254400000,
+      "metadata": { "status": "In Progress", "targetDate": "2026-06-30" },
+      "content": "<h2>Goal</h2><p>Ship three AI-powered features by end of Q2: smart linking suggestions, semantic search, and an AI meeting brief generator.</p><h2>Steps</h2><p>1. Finalize the <a class=\"wiki-link\" data-note-id=\"note-search-spec\">[[Search Overhaul Spec]]</a> by June 10.<br>2. Implement link suggestion engine — see <a class=\"wiki-link\" data-note-id=\"note-graph-redesign\">[[Graph Redesign Concept]]</a> for context.<br>3. Run the Meeting Brief Prototype with the design team.</p><h2>Risks</h2><p>Infrastructure load for semantic search. Ben Hartley needs to sign off on the embedding storage approach before we commit. Also need to align with the Embedding Storage Plan before kicking off.</p>"
+    },
+
+    {
+      "id": "note-search-spec",
+      "type": "plan",
+      "title": "Search Overhaul Spec",
+      "folderId": "folder-product",
+      "tags": ["tag-ai", "tag-q2", "tag-ux"],
+      "pinned": false,
+      "createdAt": 1748476800000,
+      "updatedAt": 1749168000000,
+      "metadata": { "status": "Draft", "targetDate": "2026-06-10" },
+      "content": "<h2>Goal</h2><p>Replace substring-only search with a ranked, multi-signal search that supports fuzzy matching, tag filtering, and type scoping.</p><h2>Steps</h2><p>1. Define scoring weights (recency, tag match, type affinity).<br>2. Prototype ranking algorithm — this feeds into the work in <a class=\"wiki-link\" data-note-id=\"note-graph-redesign\">[[Graph Redesign Concept]]</a>.<br>3. Update the search index format. Coordinate with James Liu on the indexing pipeline.</p><h2>Risks</h2><p>Index size vs. localStorage cap (~5 MB). May need the Embedding Storage Plan to unblock us if we go semantic.</p>"
+    },
+
+    {
+      "id": "note-embedding-storage",
+      "type": "snippet",
+      "title": "Embedding Storage Plan",
+      "folderId": "folder-eng",
+      "tags": ["tag-ai", "tag-infra"],
+      "pinned": false,
+      "createdAt": 1748304000000,
+      "updatedAt": 1749081600000,
+      "metadata": { "dateCaptured": "2026-06-02", "language": "Architecture", "sourceUrl": "", "context": "Backing store for semantic search embeddings" },
+      "content": "<h2>Approach</h2><p>Store embeddings as a separate JSON blob keyed by note ID. Cap at 512 dimensions per note using a quantized model. Total budget: 1 MB for 500 notes at 2KB per embedding.</p><pre><code>// Embedding index shape\n{\n  \"note-id\": Float32Array(512),\n  ...\n}\n</code></pre><p>See the <a class=\"wiki-link\" data-note-id=\"note-infra-checklist\">[[Infrastructure Checklist]]</a> for the deployment gate criteria. Ben Hartley owns the storage quota review.</p>"
+    },
+
+    {
+      "id": "note-meeting-brief",
+      "type": "idea",
+      "title": "Meeting Brief Prototype",
+      "folderId": "folder-product",
+      "tags": ["tag-ai", "tag-ux"],
+      "pinned": false,
+      "createdAt": 1748563200000,
+      "updatedAt": 1748995200000,
+      "metadata": { "dateCaptured": "2026-06-01", "status": "Raw", "category": "AI Features" },
+      "content": "<h2>The Idea</h2><p>Before each meeting, automatically surface a brief from linked notes: agenda items from recent meeting notes, open tasks mentioning attendees, and any linked plans.</p><h2>Why It Matters</h2><p>Context switching is expensive. A meeting brief removes the need to manually hunt down relevant notes before a call. Priya Sharma has been asking for this for two quarters.</p><h2>Open Questions</h2><p>How do we handle attendees not in the contact list? Should this tie into the AI Roadmap Q2 or ship separately?</p>"
+    },
+
+    {
+      "id": "note-kickoff-meeting",
+      "type": "meeting",
+      "title": "Q2 AI Kickoff",
+      "folderId": "folder-product",
+      "tags": ["tag-ai", "tag-q2"],
+      "pinned": false,
+      "createdAt": 1748390400000,
+      "updatedAt": 1748476800000,
+      "metadata": {
+        "dateTime": "2026-05-27T10:00",
+        "attendeeIds": ["contact-priya", "contact-james", "contact-ben"],
+        "decisions": "Agreed to prioritize smart linking over semantic search for Q2.",
+        "project": "AI Features"
+      },
+      "content": "<h2>Agenda / Context</h2><p>Kickoff for Q2 AI feature work. Attendees: <a class=\"contact-link\" data-contact-id=\"contact-priya\">@Priya Sharma</a>, <a class=\"contact-link\" data-contact-id=\"contact-james\">@James Liu</a>, <a class=\"contact-link\" data-contact-id=\"contact-ben\">@Ben Hartley</a>.</p><h2>Discussion</h2><p>Reviewed the <a class=\"wiki-link\" data-note-id=\"note-ai-roadmap\">[[AI Roadmap Q2]]</a>. James Liu raised concerns about the embedding storage approach — needs a separate design doc. Ben Hartley will own the infrastructure side.</p><h2>Decisions Made</h2><p>Smart linking ships first. Embedding storage design to be finalized by June 5.</p><h2>Action Items</h2><p>Priya Sharma: update the Search Overhaul Spec with new priority order. James Liu: draft the Embedding Storage Plan. Ben Hartley: capacity check on localStorage limits.</p>"
+    },
+
+    {
+      "id": "note-ux-review",
+      "type": "meeting",
+      "title": "UX Review — Graph & Search",
+      "folderId": "folder-product",
+      "tags": ["tag-ux", "tag-q2"],
+      "pinned": false,
+      "createdAt": 1748822400000,
+      "updatedAt": 1748908800000,
+      "metadata": {
+        "dateTime": "2026-06-04T14:00",
+        "attendeeIds": ["contact-maya", "contact-priya"],
+        "decisions": "Graph zoom/pan is P0. Filter chips are P1.",
+        "project": "UX"
+      },
+      "content": "<h2>Agenda / Context</h2><p>Review graph and search UX proposals with <a class=\"contact-link\" data-contact-id=\"contact-maya\">@Maya Okonkwo</a> and <a class=\"contact-link\" data-contact-id=\"contact-priya\">@Priya Sharma</a>.</p><h2>Discussion</h2><p>Walked through the <a class=\"wiki-link\" data-note-id=\"note-graph-redesign\">[[Graph Redesign Concept]]</a> and the filter chip designs. Maya Okonkwo stressed that zoom and pan are non-negotiable for the graph to be usable at scale.</p><h2>Decisions Made</h2><p>Graph zoom/pan is P0 for June. Filter chips are P1. Search overhaul deferred to Q3 unless the Search Overhaul Spec scoping comes in lighter than expected.</p><h2>Action Items</h2><p>Maya Okonkwo: deliver final mockups by June 9. Update the Graph Redesign Concept with the decisions from this meeting.</p>"
+    },
+
+    {
+      "id": "note-infra-checklist",
+      "type": "plan",
+      "title": "Infrastructure Checklist",
+      "folderId": "folder-eng",
+      "tags": ["tag-infra", "tag-q2"],
+      "pinned": false,
+      "createdAt": 1748217600000,
+      "updatedAt": 1748822400000,
+      "metadata": { "status": "In Progress", "targetDate": "2026-06-20" },
+      "content": "<h2>Goal</h2><p>Gate criteria for Q2 feature deployments on the engineering side.</p><h2>Steps</h2><p>1. localStorage quota audit (Ben Hartley).<br>2. <a class=\"wiki-link\" data-note-id=\"note-embedding-storage\">[[Embedding Storage Plan]]</a> review sign-off.<br>3. Performance regression suite passing on 500-note dataset.<br>4. File sync tested across Chrome, Firefox, Safari.</p><h2>Risks</h2><p>Safari IndexedDB quirks could affect the filestore. James Liu is tracking this — reference the Sync Debug Notes once that note is ready.</p>"
+    },
+
+    {
+      "id": "note-onboarding-redesign",
+      "type": "idea",
+      "title": "Onboarding Redesign",
+      "folderId": "folder-product",
+      "tags": ["tag-ux"],
+      "pinned": false,
+      "createdAt": 1747958400000,
+      "updatedAt": 1748390400000,
+      "metadata": { "dateCaptured": "2026-05-23", "status": "Raw", "category": "Growth" },
+      "content": "<h2>The Idea</h2><p>New users don't understand the note type system or wiki linking. The welcome screen should walk them through creating their first linked note pair and show the graph immediately.</p><h2>Why It Matters</h2><p>Activation drops off sharply after the first note. Getting users to the graph view in the first session correlates with retention. Priya Sharma pulled the cohort data on this last month.</p><h2>Open Questions</h2><p>Should onboarding be skippable? How much of the UI do we hide during it? This might overlap with the Graph Redesign Concept if we tie the graph into the tutorial.</p>"
+    },
+
+    {
+      "id": "note-retro-may",
+      "type": "meeting",
+      "title": "May Retrospective",
+      "folderId": "folder-product",
+      "tags": ["tag-q2"],
+      "pinned": false,
+      "createdAt": 1748476800000,
+      "updatedAt": 1748563200000,
+      "metadata": {
+        "dateTime": "2026-05-30T16:00",
+        "attendeeIds": ["contact-priya", "contact-james", "contact-maya", "contact-ben"],
+        "decisions": "Carry forward the AI Roadmap Q2 without changes. Infra debt to be addressed in June.",
+        "project": "Team"
+      },
+      "content": "<h2>Agenda / Context</h2><p>End of May retro with the full team: <a class=\"contact-link\" data-contact-id=\"contact-priya\">@Priya Sharma</a>, <a class=\"contact-link\" data-contact-id=\"contact-james\">@James Liu</a>, <a class=\"contact-link\" data-contact-id=\"contact-maya\">@Maya Okonkwo</a>, <a class=\"contact-link\" data-contact-id=\"contact-ben\">@Ben Hartley</a>.</p><h2>Discussion</h2><p>Good progress on the <a class=\"wiki-link\" data-note-id=\"note-ai-roadmap\">[[AI Roadmap Q2]]</a>. The Infrastructure Checklist is behind — Ben Hartley needs two more days on the quota audit.</p><h2>Decisions Made</h2><p>Carry forward Q2 plan unchanged. Schedule a mid-June check-in.</p><h2>Action Items</h2><p>Everyone: review the Infrastructure Checklist before the next standup.</p>"
+    },
+
+    {
+      "id": "note-link-suggestion-test",
+      "type": "note",
+      "title": "Feature Notes — Link Suggestion Test",
+      "folderId": "folder-product",
+      "tags": ["tag-ux"],
+      "pinned": false,
+      "createdAt": 1749254400000,
+      "updatedAt": 1749340800000,
+      "metadata": {},
+      "content": "<p>This note is specifically designed to test the suggested links feature. It mentions several note titles without linking them.</p><p>The Graph Redesign Concept is the most important feature this quarter. We also need to finish the Search Overhaul Spec before the end of the sprint. The AI Roadmap Q2 is the parent plan driving all of this work.</p><p>On the infrastructure side, the Embedding Storage Plan needs sign-off from Ben before we can proceed. The Infrastructure Checklist gates the whole Q2 release.</p><p>The Meeting Brief Prototype is a stretch goal — it was discussed in the UX Review but Maya Okonkwo wanted more research before we commit.</p><p>Separately, the Onboarding Redesign idea has been sitting in backlog too long. We should revisit it once the Graph Redesign Concept ships and we can use the graph itself as part of onboarding.</p>"
+    },
+
+    {
+      "id": "note-personal-journal",
+      "type": "scratchpad",
+      "title": "Personal Journal",
+      "folderId": "folder-personal",
+      "tags": [],
+      "pinned": false,
+      "createdAt": 1748044800000,
+      "updatedAt": 1748131200000,
+      "metadata": {},
+      "content": "<p>Random thoughts. This note is intentionally an orphan in the graph — no links to or from any other note — to test the orphan node counter.</p>"
+    },
+
+    {
+      "id": "note-reading-list",
+      "type": "scratchpad",
+      "title": "Reading List",
+      "folderId": "folder-personal",
+      "tags": ["tag-research"],
+      "pinned": false,
+      "createdAt": 1747872000000,
+      "updatedAt": 1748044800000,
+      "metadata": {},
+      "content": "<p>Books and papers to get through:</p><ul><li>Designing Data-Intensive Applications — Kleppmann</li><li>The Pattern Language — Alexander</li><li>Building a Second Brain — Forte</li><li>Attention Is All You Need (paper)</li></ul><p>Another orphan node for the graph test. No links.</p>"
+    },
+
+    {
+      "id": "note-sync-debug",
+      "type": "snippet",
+      "title": "Sync Debug Notes",
+      "folderId": "folder-eng",
+      "tags": ["tag-infra"],
+      "pinned": false,
+      "createdAt": 1748649600000,
+      "updatedAt": 1749254400000,
+      "metadata": { "dateCaptured": "2026-06-01", "language": "JavaScript", "sourceUrl": "", "context": "Debugging Dropbox sync edge cases" },
+      "content": "<p>Tracking edge cases in the file sync implementation.</p><pre><code>// Race condition: modal closes before writeFile resolves\n// Repro: edit note → immediately close tab\n// Fix: flush pending write on beforeunload\nwindow.addEventListener('beforeunload', () => fileStore.flush());\n</code></pre><p>See the <a class=\"wiki-link\" data-note-id=\"note-infra-checklist\">[[Infrastructure Checklist]]</a> for the full list of deployment gates. James Liu found the Safari IndexedDB issue — it only manifests on iOS 16.3.</p>"
+    },
+
+    {
+      "id": "note-ranking-experiment",
+      "type": "idea",
+      "title": "Ranking Algorithm Experiment",
+      "folderId": "folder-eng",
+      "tags": ["tag-ai", "tag-research"],
+      "pinned": false,
+      "createdAt": 1749081600000,
+      "updatedAt": 1749340800000,
+      "metadata": { "dateCaptured": "2026-06-05", "status": "Raw", "category": "Search" },
+      "content": "<p>Experimenting with BM25 + recency decay for note ranking. The core idea is that a note linked by many other notes AND recently edited should rank highest in the wiki autocomplete.</p><p>This feeds directly into the Search Overhaul Spec. The Embedding Storage Plan might make this moot if we go full semantic, but BM25 is a good cheap baseline.</p><p>Should also factor in shared tags — two notes in the same tag group are probably related. This is the same heuristic used in the Graph Redesign Concept scoring logic.</p>"
+    }
+
+  ]
+}

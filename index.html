@@ -16,11 +16,13 @@
 <link rel="stylesheet" href="css/tasks.css">
 <link rel="stylesheet" href="css/followups.css">
 <link rel="stylesheet" href="css/contacts.css">
+<link rel="stylesheet" href="css/projects.css">
 <link rel="stylesheet" href="css/notes.css">
 <link rel="stylesheet" href="css/editor.css">
 <link rel="stylesheet" href="css/inbox.css">
 <link rel="stylesheet" href="css/archive.css">
 <link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/ai-panel.css">
 <link rel="stylesheet" href="css/toast.css">
 <link rel="stylesheet" href="css/theme-clean.css">
 <link rel="stylesheet" href="css/theme-clean-dark.css">
@@ -76,6 +78,13 @@
             <div class="set-desc">E2E encrypted — only you can read your data</div>
           </div>
           <button class="btn-gh" onclick="openSyncModal()">Manage</button>
+        </div>
+        <div class="set-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:14px">
+          <div style="flex:1">
+            <div class="set-lbl">AI Assistant</div>
+            <div class="set-desc">Ask questions about your notes</div>
+          </div>
+          <button class="btn-gh" onclick="openAiSettings()">Configure</button>
         </div>
         <div class="set-row" style="border-bottom:none;padding-top:14px;flex-direction:column;align-items:stretch;gap:8px">
           <button class="btn-dr" onclick="exportData()">Export JSON</button>
@@ -163,7 +172,8 @@
   <div id="folder-tree"></div>
   <div class="add-folder" onclick="openFolderModal()"><span>+</span> New Folder</div>
   <span id="sb-archive-badge" style="display:none">0</span>
-  <div class="sb-contacts-section">
+  <div class="sb-projects-section">
+    <div class="si" id="sb-projects-nav" onclick="showProjects()"><span class="ic" style="color:#ec4899">◈</span>Projects<span class="sbadge" id="proj-badge">0</span></div>
     <div class="si" id="sb-contacts-nav" onclick="showContacts()"><span class="ic" style="color:var(--green)">⊛</span>Contacts<span class="sbadge" id="ct-badge">0</span></div>
   </div>
 </div>
@@ -309,11 +319,13 @@
             <div class="ee-shortcuts"><span class="kbd">M</span> new note &nbsp;·&nbsp; <span class="kbd">S</span> scratchpad &nbsp;·&nbsp; <span class="kbd">N</span> task &nbsp;·&nbsp; <span class="kbd">/</span> search</div>
           </div>
           <div id="ed-wrap">
+            <div id="ed-main">
             <div id="ed-header">
               <button id="ed-mob-back" onclick="mobBack()" title="Back to notes">‹</button>
               <button id="ed-back" onclick="navBack()" title="Back (Alt+←)">←</button>
               <input id="ed-title" type="text" placeholder="Note title…" autocomplete="off">
               <div class="ed-hdr-btns">
+                <button class="ed-btn meta-toggle-btn" id="meta-toggle-btn" onclick="toggleMetaDrawer()" title="Note details" style="display:none">⊟ Details</button>
                 <button class="ed-btn" id="pin-btn" onclick="togglePin()">📌 Pin</button>
                 <button class="ed-btn" id="folder-btn" onclick="openAssignFolder()">⊡ Folder</button>
                 <button class="ed-btn" onclick="duplicateNote()">⧉ Dupe</button>
@@ -363,13 +375,25 @@
             </div>
             <div id="ed-scroll">
               <div id="ed-content" contenteditable="true" spellcheck="true" data-placeholder="Start writing… type [[ to link a note"></div>
-              <div id="backlinks" style="display:none">
-                <div class="bl-hdr" onclick="toggleBacklinks()"><span class="bl-tog" id="bl-tog">▶</span><span>Linked Notes</span><span id="bl-ct" style="color:var(--text3);font-size:10px;margin-left:4px"></span></div>
-                <div id="bl-body" style="display:none">
-                  <div id="bl-outgoing"></div>
-                  <div id="bl-incoming"></div>
-                </div>
+            </div>
+            <div id="backlinks" style="display:none">
+              <div class="bl-hdr" onclick="toggleBacklinks()"><span class="bl-tog" id="bl-tog">▶</span><span>Linked Notes</span><span id="bl-ct" style="color:var(--text3);font-size:10px;margin-left:4px"></span></div>
+              <div id="bl-body" style="display:none">
+                <div id="bl-outgoing"></div>
+                <div id="bl-incoming"></div>
               </div>
+            </div>
+            <div id="link-suggestions" style="display:none">
+              <div class="bl-hdr"><span class="ls-spark">◈</span><span>Suggested Links</span></div>
+              <div id="ls-body"></div>
+            </div>
+            </div><!-- /#ed-main -->
+            <div id="meta-drawer">
+              <div id="meta-drawer-hdr">
+                <span>Details</span>
+                <button id="meta-drawer-close" onclick="toggleMetaDrawer()" title="Close">✕</button>
+              </div>
+              <div id="meta-drawer-inner"></div>
             </div>
           </div>
         </div>
@@ -377,6 +401,19 @@
     </div>
   </div>
 </div>
+</div>
+
+<!-- PROJECTS VIEW -->
+<div id="projects-view">
+  <div id="pv-hdr">
+    <h2>Projects</h2>
+    <input id="pv-search" type="text" placeholder="Search…" autocomplete="off" oninput="renderProjectsView(this.value)">
+    <button class="btn-pr" onclick="openAddProjectModal()">+ New Project</button>
+    <button class="btn-gh" style="font-size:11px" onclick="hideProjects()">← Back</button>
+  </div>
+  <div id="pv-body">
+    <div id="pv-list"></div>
+  </div>
 </div>
 
 <!-- CONTACTS VIEW -->
@@ -550,9 +587,13 @@
 <div class="mo" id="graph-modal" onclick="handleMoClick(event,'graph-modal')">
   <div class="graph-mb">
     <div class="mh"><h3>Note Graph</h3><button class="mc" onclick="closeModal('graph-modal')">✕</button></div>
-    <canvas id="graph-canvas"></canvas>
+    <div class="graph-body">
+      <canvas id="graph-canvas"></canvas>
+      <div id="graph-peek"></div>
+    </div>
+    <div id="graph-filter-bar" class="graph-filter-bar"></div>
     <div class="mft">
-      <span class="mhint" id="graph-hint">Click a node to open · Drag to rearrange</span>
+      <span class="mhint" id="graph-hint">Click node to peek · Dbl-click to focus · Drag to rearrange · Scroll to zoom</span>
       <button class="btn-gh" onclick="resetGraphLayout()">↺ Reset Layout</button>
     </div>
   </div>
@@ -589,6 +630,51 @@
       </table>
     </div>
     <div class="mft"><span class="mhint">Applies to all notes immediately</span><button class="btn-pr" onclick="saveHeadingStyles()">Apply</button></div>
+  </div>
+</div>
+
+<!-- AI SETTINGS MODAL -->
+<div class="mo" id="ai-settings-modal" onclick="handleMoClick(event,'ai-settings-modal')">
+  <div class="mb" style="width:440px;max-width:95vw">
+    <div class="mh"><h3>AI Assistant</h3><button class="mc" onclick="closeModal('ai-settings-modal')">✕</button></div>
+    <div class="mb-body" style="padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+      <div class="fg">
+        <label class="fl">Provider</label>
+        <select class="fsel" id="ai-set-provider" style="width:100%" onchange="aiSettingsProviderChange()">
+          <option value="ollama">Ollama (local — free, no key needed)</option>
+          <option value="claude">Claude (Anthropic API)</option>
+          <option value="openai">OpenAI (GPT)</option>
+          <option value="custom">Custom (OpenAI-compatible URL)</option>
+        </select>
+      </div>
+      <div class="fg" id="ai-set-url-row">
+        <label class="fl">Base URL</label>
+        <input class="fi" id="ai-set-url" type="text" placeholder="http://localhost:11434">
+        <div class="set-desc" style="margin-top:4px">Leave blank to use the default for the selected provider</div>
+      </div>
+      <div class="fg" id="ai-set-key-row">
+        <label class="fl">API Key <span style="color:var(--text3);font-weight:400">(stored locally, never sent elsewhere)</span></label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input class="fi" id="ai-set-key" type="password" placeholder="sk-…" style="flex:1">
+          <button class="btn-gh" onclick="aiSettingsToggleKey()" id="ai-set-key-toggle" title="Show/hide key">👁</button>
+          <button class="btn-dr" onclick="aiSettingsClearKey()" title="Forget key">✕</button>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Model</label>
+        <input class="fi" id="ai-set-model" type="text" placeholder="llama3.2" list="ai-model-list" autocomplete="off">
+        <datalist id="ai-model-list"></datalist>
+        <div class="set-desc" style="margin-top:4px" id="ai-set-model-hint"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-gh" id="ai-set-test-btn" onclick="aiSettingsTest()">Test connection</button>
+        <span id="ai-set-test-result" style="font-size:12px"></span>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn-gh" onclick="closeModal('ai-settings-modal')">Cancel</button>
+      <button class="btn-pr" onclick="aiSettingsSave()">Save</button>
+    </div>
   </div>
 </div>
 
@@ -694,14 +780,34 @@
   </div>
 </div>
 
+<!-- PROJECT ADD/EDIT MODAL -->
+<div class="mo" id="project-modal" onclick="handleMoClick(event,'project-modal')">
+  <div class="mb" style="width:440px">
+    <div class="mh"><h3 id="proj-modal-title">New Project</h3><button class="mc" onclick="closeModal('project-modal')">✕</button></div>
+    <div class="mbdy">
+      <div class="fg"><label class="fl">Name *</label><input class="fi" id="proj-name-inp" type="text" placeholder="Project name" autocomplete="off" onkeydown="if(event.key==='Enter')submitProjectModal()"></div>
+      <div class="fg"><label class="fl">Description</label><textarea class="fi" id="proj-desc-inp" style="height:60px;resize:vertical;font-family:var(--mono);font-size:12px" placeholder="What is this project about?"></textarea></div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Status</label><select class="fsel fi" id="proj-status-inp"><option>Active</option><option>On Hold</option><option>Complete</option><option>Archived</option></select></div>
+        <div class="fg"><label class="fl">Color</label><div class="proj-color-row" id="proj-color-swatches"></div></div>
+      </div>
+    </div>
+    <div class="mft"><span class="mhint">↵ save &nbsp;·&nbsp; esc dismiss</span><button class="btn-pr" onclick="submitProjectModal()">Save</button></div>
+  </div>
+</div>
+
 <!-- ATTENDEE PICKER -->
 <div id="attendee-picker"></div>
+
+<!-- PROJECT PICKER -->
+<div id="project-picker"></div>
 
 <!-- TAG PICKER -->
 <div id="tag-picker"></div>
 <!-- WIKI AUTOCOMPLETE -->
 <div id="wiki-ac"></div>
 <div id="contact-ac"></div>
+<div id="project-ac"></div>
 <div id="slash-picker"></div>
 <!-- FLOAT TOOLBAR -->
 <div id="float-tb">
@@ -781,6 +887,7 @@
 <script src="js/notebooks.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/contacts.js"></script>
+<script src="js/projects.js"></script>
 <script src="js/followups.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/editor.js"></script>
@@ -798,6 +905,33 @@
 <script src="js/sync-crypto.js"></script>
 <script src="js/sync-dropbox.js"></script>
 <script src="js/sync.js"></script>
+<!-- AI FLOATING ASSISTANT -->
+<div id="ai-fab" onclick="aiPanelToggle()" title="AI Assistant (ask about any note)">✦</div>
+<div id="ai-chat">
+  <div id="ai-chat-hdr">
+    <div id="ai-chat-hdr-left">
+      <span>✦ AI Assistant</span>
+      <span id="ai-provider-badge"></span>
+    </div>
+    <div id="ai-chat-hdr-btns">
+      <button onclick="aiPanelClear()" title="Clear">⊘</button>
+      <button onclick="openAiSettings()" title="Settings">⚙</button>
+      <button onclick="aiPanelClose()" title="Close">✕</button>
+    </div>
+  </div>
+  <div id="ai-context-bar">
+    <span id="ai-context-label">Context: all notes</span>
+    <button id="ai-context-btn" onclick="aiCycleContext()">⇄</button>
+  </div>
+  <div id="ai-messages"></div>
+  <div id="ai-chat-footer">
+    <textarea id="ai-input" rows="1" placeholder="Ask anything…" onkeydown="aiPanelKeydown(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+    <button id="ai-send" onclick="aiPanelSend()" title="Send (Enter)">↑</button>
+  </div>
+</div>
+
+<script src="js/ai.js"></script>
+<script src="js/ai-panel.js"></script>
 <script src="js/app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

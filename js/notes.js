@@ -220,7 +220,10 @@ function buildNoteItem(note) {
 
 function buildMetaSnippet(n) {
   const m = n.metadata || {};
-  if (n.type === 'meeting') return m.project || m.dateTime || '';
+  if (n.type === 'meeting') {
+    const proj = m.projectId ? (S.projects || []).find(p => p.id === m.projectId) : null;
+    return (proj ? proj.name : '') || m.dateTime || '';
+  }
   if (n.type === 'snippet') return m.language || m.context || '';
   if (n.type === 'idea')    return m.status ? 'Status: ' + m.status : '';
   if (n.type === 'plan')    return m.status ? 'Status: ' + m.status : '';
