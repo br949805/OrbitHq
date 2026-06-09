@@ -29,9 +29,12 @@ graph TB
     FOLLOWUPS[followups.js<br/>Follow-ups & Archive]
     CONTACTS[contacts.js<br/>Contact Info]
     GRAPH[graph.js<br/>Wiki Links<br/>Backlinks]
+    PROJECTS[projects.js<br/>Project CRUD<br/>List View<br/>Note Linking]
+    AI[ai.js<br/>AI Backend<br/>Multi-Provider<br/>Streaming]
+    AIPANEL[ai-panel.js<br/>Chat UI<br/>Task/Note Actions]
     
     %% Utilities & Config
-    MODALS[modals.js<br/>Capture Modal<br/>Type Selector<br/>Settings]
+    MODALS[modals.js<br/>Capture Modal<br/>Type Selector<br/>Settings<br/>AI Settings]
     CONFIG[config.js<br/>Note Types NT<br/>Defaults]
     SHORTCUTS[shortcuts.js<br/>Keyboard Bindings]
     UTILS[utils.js<br/>Helpers<br/>Formatting]
@@ -69,6 +72,14 @@ graph TB
     FOLLOWUPS -->|reads/writes| STATE
     CONTACTS -->|manages contact data| STATE
     GRAPH -->|scans content| EDITOR
+    PROJECTS -->|reads/writes S.projects| STATE
+    PROJECTS -->|links notes| EDITOR
+    AI -->|reads config| BROWSER
+    AI -->|calls APIs| DROPBOX
+    AIPANEL -->|sends prompts| AI
+    AIPANEL -->|creates tasks| TASKS
+    AIPANEL -->|creates notes| EDITOR
+    AIPANEL -->|reads context| STATE
     
     %% Modals & Input
     MODALS -->|creates items| EDITOR
@@ -125,6 +136,9 @@ graph TB
     style MODALS fill:#8a6a2e
     style CONFIG fill:#8a6a2e
     style SHORTCUTS fill:#8a6a2e
+    style PROJECTS fill:#6b5d2d
+    style AI fill:#2d5a7a
+    style AIPANEL fill:#2d5a7a
 ```
 
 ## Module Descriptions
@@ -164,6 +178,14 @@ graph TB
 | **followups.js** | Follow-up tracking, reminders | `renderFollowUps()`, `createFollowUp()` |
 | **contacts.js** | Contact management, mentions | `getContacts()`, `addContact()` |
 | **graph.js** | Wiki link parsing, backlinks | `getBacklinks()`, `scanLinks()` |
+| **projects.js** | Project CRUD, list view, note linking, project picker in editor metadata | `createProject()`, `saveProject()`, `showProjects()`, `renderProjectsView()`, `buildProjectField()` |
+
+### AI Assistant
+
+| Module | Purpose | Key Exports |
+|--------|---------|-------------|
+| **ai.js** | Multi-provider AI backend (Ollama, Claude, OpenAI, custom). Per-provider config with obfuscated key storage. Streaming completions. | `aiComplete()`, `aiLoadConfig()`, `aiSaveConfig()`, `aiGetModel()`, `aiTestConnection()` |
+| **ai-panel.js** | Floating chat UI (FAB + resizable panel). Natural language task creation/completion, note drafting with iterate/confirm flow. | `aiPanelSend()`, `aiCommitNote()`, `aiDiscardNote()`, `aiUpdateFabVisibility()` |
 
 ### Utilities & Config
 
@@ -223,10 +245,11 @@ search.js → state.js (scan S.notes) → filter by content/type/tag/folder
 S = {
   tasks: [],           // { id, title, due, recur, noteId, subtasks, createdAt, completedAt }
   archived: [],        // completed tasks
-  notes: [],           // { id, type, title, content, metadata, folderId, pinned, createdAt, updatedAt }
+  notes: [],           // { id, type, title, content, metadata: { projectId, attendees, location }, folderId, tags, inboxAt, pinnedAt, createdAt, updatedAt }
   folders: [],         // { id, name, description, parentId }
   tags: [],            // { id, name, color }
   contacts: [],        // { id, name, email, notes }
+  projects: [],        // { id, name, status, color, description, createdAt, updatedAt }
   followups: [],       // { id, text, dueDate, noteId, completed }
   fuArchived: [],      // archived follow-ups
   fuPanelMode: 'normal', // or 'compact'
@@ -264,6 +287,8 @@ S = {
 - **Keyboard First**: Shortcuts.js enables vim-style and standard shortcuts
 - **Responsive**: Mobile.js adapts UI for small screens
 - **Encryption**: Optional E2E encryption for cloud sync via sync-crypto.js
+- **Projects**: Status-based list view (Active/On Hold/Complete/Archived). Notes link to projects via `metadata.projectId`. Project picker embedded in note editor metadata drawer.
+- **AI Assistant**: Pluggable backend (Ollama, Claude API, OpenAI, custom OpenAI-compatible). Per-provider config stored in `orbithq-ai-config` localStorage key with obfuscated API keys. Chat panel supports task CRUD via natural language and note drafting with an iterate-then-confirm flow (`_aiPendingNote` state).
 
 ## Browser APIs Used
 
